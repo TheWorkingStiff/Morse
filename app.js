@@ -346,7 +346,22 @@ function show(to) {
   for (const [button, its] of [["#toListen", listen], ["#toSend", send]]) {
     $(button).setAttribute("aria-pressed", its === to); its.view.hidden = its !== to;
   }
-  to.start();
+  to.start(); fit();
+}
+
+/** Shrinks the page until all of it shows. */
+function fit() {
+  const root = document.documentElement, tip = send.tip;
+  tip.style.minHeight = "";
+  // Room for the longest tips is kept, so that the key never moves under a finger.
+  const { textContent } = tip, high = ["Short press for a dot, three times as long for a dash. Any speed will do.",
+    "W: Too few presses, or too long a pause.\nThat was W. Try again."].map(t => { tip.textContent = t; return tip.offsetHeight; });
+  tip.textContent = textContent; tip.style.minHeight = page === send ? Math.max(...high) + "px" : "";
+  for (let n = 1; n > 0.4; n -= 0.05) {
+    root.style.setProperty("--fit", n);
+    if (root.scrollHeight <= root.clientHeight) break;
+  }
+  if (page === send) send.draw(send.drawn);
 }
 $("#toListen").onclick = () => show(listen);
 $("#toSend").onclick = () => show(send);
@@ -406,7 +421,7 @@ document.addEventListener("visibilitychange", () => {
     listen.stop(); send.stop(); finger = null; save();
   } else { awake(); if (!$("#box").open) show(page); }
 });
-addEventListener("resize", () => { if (page === send) send.draw(send.drawn); });
+addEventListener("resize", fit);
 
 awake();
 show(listen);

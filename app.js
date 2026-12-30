@@ -77,7 +77,7 @@ function hush() {
 // ---- What the two pages share
 
 const drawn = marks => [...marks].map(m => m === "-" ? "▬" : "●").join("\u00A0"), said = marks => [...marks].map(m => m === "-" ? "dash" : "dot").join(" ");
-const symbols = text => [...text].map(c => drawn(code(c))).join(" \u00A0 \u00A0"), spoken = text => [...text].map(c => said(code(c))).join(", ");
+const APART = " \u00A0 \u00A0", symbols = text => [...text].map(c => drawn(code(c))).join(APART), spoken = text => [...text].map(c => said(code(c))).join(", ");
 
 function reveal(e, text) {
   e.textContent = symbols(text); e.classList.toggle("long", text.length > 1);
@@ -384,14 +384,14 @@ function menu() {
 /** One screen of help. A tap on an entry plays it, and Next goes through the rest. */
 function help(i) {
   hush();
-  const { title, intro, entries } = HELP[i];
+  const { title, intro, entries, shown } = HELP[i];
   dialog(title, [...(intro ? [make("p", { className: "intro", textContent: intro })] : []), ...entries.map(entry => {
-    const [name, what, marks] = entry, head = make("b", { textContent: name });
-    if (marks) {
-      const code = make("span", { textContent: drawn(marks) });
-      code.setAttribute("role", "img"); code.setAttribute("aria-label", said(marks)); head.append(" ", code);
+    const [name, what] = entry, all = codes(entry, code), head = make("b", { textContent: name });
+    if (shown) {
+      const view = make("span", { textContent: all.map(drawn).join(APART) });
+      view.setAttribute("role", "img"); view.setAttribute("aria-label", all.map(said).join(", ")); head.append(" ", view);
     }
-    return make("button", { className: "entry", onclick() { playCodes(codes(entry, code), p.overall(set.wpm)); } }, head, what);
+    return make("button", { className: "entry", onclick() { playCodes(all, p.overall(set.wpm)); } }, head, what);
   })], { ...(i + 1 < HELP.length && { Next: () => help(i + 1) }), Done: () => show(page) });
 }
 

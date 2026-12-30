@@ -8,7 +8,8 @@ Your progress stays in your own browser. Nothing is sent anywhere.
 Plain files, with nothing to build:
 
 - `index.html`: the page and its look
-- `app.js`: the two pages, the settings, and the sound
+- `app.js`: the two pages, the menu, the settings, and the sound
 - `logic.js`: the code, what has been learned, and the judging of sending
 - `stories.js`: the stories, one at the end of each round
+- `help.js`: the help pages in the menu
 - `test.mjs`: tests of the logic. Run them with `node --test`.

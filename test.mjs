@@ -3,6 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import * as M from "./logic.js";
 import * as Stories from "./stories.js";
+import { pages } from "./help.js";
 
 const sum = a => a.reduce((x, y) => x + y, 0), times = (n, f) => { for (let i = 0; i < n; i++) f(i); };
 const seeded = s => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 2 ** 32; };
@@ -56,6 +57,13 @@ test("codes written out in stories are right", () => {
     [...M.code(c)].map(m => m === "-" ? "▬" : "●").join(" ")).join(between)), name);
   has("SOS", "SOS", " "); has("The newest letter", "AC", " "); has("Footprints on Mars", "JPL"); has("Whodunit?", "MORSE");
   has("Flying into YYZ", "YYZ"); has("Beethoven sends a V", "V"); has("The beep in your pocket", "SMS");
+});
+test("codes in the help are their letters run together", () => {
+  const signals = pages.flatMap(h => h.entries).filter(e => e[2]);
+  assert.equal(signals.length, 5);
+  for (const [name, , marks] of signals)
+    assert.equal(marks, name === "Eight dots" ? ".".repeat(8) : [...name].map(M.code).join(""), name);
+  assert.equal(M.code("="), signals.find(e => e[0] === "BT")[2]);
 });
 test("a round counts only while running", () => {
   const r = new Round(300000);

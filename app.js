@@ -1,5 +1,6 @@
 import { ORDER, code, letter, timeline, Progress, Fist, Round } from "./logic.js";
 import * as Stories from "./stories.js";
+import { pages as HELP } from "./help.js";
 
 const $ = (s, from = document) => from.querySelector(s);
 const now = () => performance.now();
@@ -74,8 +75,8 @@ function hush() {
 
 // ---- What the two pages share
 
-const symbols = text => [...text].map(c => [...code(c)].map(m => m === "-" ? "▬" : "●").join("\u00A0")).join(" \u00A0 \u00A0");
-const spoken = text => [...text].map(c => [...code(c)].map(m => m === "-" ? "dash" : "dot").join(" ")).join(", ");
+const drawn = marks => [...marks].map(m => m === "-" ? "▬" : "●").join("\u00A0"), said = marks => [...marks].map(m => m === "-" ? "dash" : "dot").join(" ");
+const symbols = text => [...text].map(c => drawn(code(c))).join(" \u00A0 \u00A0"), spoken = text => [...text].map(c => said(code(c))).join(", ");
 
 function reveal(e, text) {
   e.textContent = symbols(text); e.classList.toggle("long", text.length > 1);
@@ -365,7 +366,33 @@ function fit() {
 }
 $("#toListen").onclick = () => show(listen);
 $("#toSend").onclick = () => show(send);
-$("#toSettings").onclick = settings;
+$("#toMenu").onclick = menu;
+
+function menu() {
+  listen.stop(); send.stop();
+  let chosen = () => show(page);
+  const pick = (label, then) => make("button", { className: "pick", textContent: label, onclick() { chosen = then; $("#box").close(); } });
+  dialog("Menu", [
+    pick("Settings", settings),
+    make("div", { className: "group", textContent: "Help" }),
+    ...HELP.map(({ title }, i) => pick(title, () => help(i))),
+    pick("About", about),
+  ], { Close: () => chosen() });
+}
+
+/** One screen of help. Next goes through the rest. */
+function help(i) {
+  const { title, intro, entries } = HELP[i];
+  dialog(title, [make("div", { className: "entries" }, make("p", { className: "intro", textContent: intro }),
+    ...entries.flatMap(([name, what, marks]) => {
+      const head = make("h3", { textContent: name });
+      if (marks) {
+        const code = make("span", { textContent: drawn(marks) });
+        code.setAttribute("role", "img"); code.setAttribute("aria-label", said(marks)); head.append(" ", code);
+      }
+      return [head, make("p", { textContent: what })];
+    }))], { ...(i + 1 < HELP.length && { Next: () => help(i + 1) }), Done: () => show(page) });
+}
 
 function about() {
   dialog("About", Stories.people.flatMap(([name, what]) => [make("h3", { textContent: name }), make("p", { textContent: what })]),
@@ -397,7 +424,7 @@ function settings() {
     step(0, 30, 1, set.listenRound, n => `Listen round: ${minutes(n)}`, n => { set.listenRound = n; }),
     step(0, 30, 1, set.sendRound, n => `Send round: ${minutes(n)}`, n => { set.sendRound = n; }),
     make("p", { className: "fine", textContent: "Your progress is kept in this browser only." }),
-  ], { About: about, Done: () => show(page) });
+  ], { Done: () => show(page) });
 }
 
 // A computer's keyboard: letters answer on Listen, and the space bar is the key on Send.

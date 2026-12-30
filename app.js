@@ -376,23 +376,21 @@ function menu() {
   dialog("Menu", [
     pick("Settings", settings),
     make("div", { className: "group", textContent: "Help" }),
-    ...HELP.flatMap(({ title }, i) => title.endsWith("1/2") ? [pick(title.slice(0, -4), () => help(i))] : []),
+    ...HELP.map(h => pick(h.title, () => help(h))),
     pick("About", about),
   ], { Close: () => chosen() });
 }
 
-/** One screen of help. A tap on an entry plays it, and Next goes through the rest. */
-function help(i) {
-  hush();
-  const { title, intro, entries, shown } = HELP[i];
-  dialog(title, [...(intro ? [make("p", { className: "intro", textContent: intro })] : []), ...entries.map(entry => {
+/** One page of help. A tap on an entry plays it. */
+function help({ title, intro, entries, shown }) {
+  dialog(title, [make("p", { className: "intro", textContent: intro }), ...entries.map(entry => {
     const [name, what] = entry, all = codes(entry, code), head = make("b", { textContent: name });
     if (shown) {
       const view = make("span", { textContent: all.map(drawn).join(APART) });
       view.setAttribute("role", "img"); view.setAttribute("aria-label", all.map(said).join(", ")); head.append(" ", view);
     }
     return make("button", { className: "entry", onclick() { playCodes(all, p.overall(set.wpm)); } }, head, what);
-  })], { ...(i + 1 < HELP.length && { Next: () => help(i + 1) }), Done: () => show(page) });
+  })], { Done: () => show(page) });
 }
 
 function about() {

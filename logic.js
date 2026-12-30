@@ -18,11 +18,13 @@ export const gap = (wpm, overall) =>
   overall >= wpm ? 3 * dot(wpm) : 3 * (60000 / overall - 37200 / wpm) / 19;
 
 /** Text as milliseconds, by turns silent and sounding, starting with silence. */
-export function timeline(text, wpm, overall, lead) {
+export const timeline = (text, ...how) => line([...text].map(code), ...how);
+/** The same for codes, each a run of dots and dashes with no letter gap in it. */
+export function line(codes, wpm, overall, lead) {
   const unit = dot(wpm), out = [lead];
-  [...text].forEach((c, i) => {
+  codes.forEach((marks, i) => {
     if (i > 0) out.push(Math.floor(gap(wpm, overall)));
-    [...code(c)].forEach((mark, j) => {
+    [...marks].forEach((mark, j) => {
       if (j > 0) out.push(Math.floor(unit));
       out.push(Math.floor(mark === "-" ? 3 * unit : unit));
     });

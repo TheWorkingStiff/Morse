@@ -1,25 +1,50 @@
-// The language around the messages: one screen for each kind. An entry is a name, what it means, and any dots and dashes.
+// The language around the messages, a screen at a time. An entry is a name, what it means, and the dots and dashes
+// if it is one sound of its own.
 export const pages = [
-  { title: "Q codes", intro: "Three letters that stand for a whole phrase. A ? makes it a question: QRS? asks “Should I slow down?”", entries: [
+  { title: "Q codes 1/2", intro: "Three letters for a phrase. QRS? asks: should I slow down? Tap any to hear it.", entries: [
     ["QRS", "Slow down"],
     ["QRQ", "Speed up"],
     ["QRL?", "Is this frequency in use?"],
     ["QSL", "I confirm I received it"],
-    ["QRM", "I'm getting interference"],
+    ["QTH", "My location is"],
   ] },
-  { title: "Procedure signals", intro: "Two letters run together with no gap, so they sound like one.", entries: [
+  { title: "Q codes 2/2", intro: "", entries: [
+    ["QRZ?", "Who is calling me?"],
+    ["QRM", "I'm getting interference"],
+    ["QRN", "I'm getting static"],
+    ["QSB", "Your signal is fading"],
+    ["QSY", "Change frequency"],
+    ["QRT", "I'm shutting down"],
+  ] },
+  { title: "Procedure signals 1/2", intro: "Letters run together with no gap, so they sound like one. Tap any to hear it.", entries: [
     ["AS", "Wait", ".-..."],
     ["BT", "Pause, or new thought", "-...-"],
     ["AR", "End of message", ".-.-."],
     ["SK", "End of contact", "...-.-"],
-    ["Eight dots", "Mistake: ignore that", "........"],
   ] },
-  { title: "Abbreviations", intro: "Shorthand, a bit like texting.", entries: [
+  { title: "Procedure signals 2/2", intro: "", entries: [
+    ["KN", "Go ahead, but only the station I named", "-.--."],
+    ["BK", "Break: quick back-and-forth", "-...-.-"],
+    ["SOS", "Distress", "...---..."],
+    ["8 dots", "Mistake: ignore that", "........"],
+  ] },
+  { title: "Abbreviations 1/2", intro: "Shorthand, a bit like texting. Tap any to hear it.", entries: [
+    ["CQ", "Calling anyone"],
+    ["DE", "From, as in CQ DE W1AW"],
+    ["K", "Go ahead, your turn"],
+    ["R", "Received"],
     ["AGN", "Repeat that (or just ?)"],
     ["PSE", "Please, as in PSE QRS"],
-    ["R", "Received"],
-    ["K", "Go ahead, your turn"],
-    ["CQ", "Calling anyone"],
+  ] },
+  { title: "Abbreviations 2/2", intro: "", entries: [
+    ["UR", "Your, or you are"],
+    ["RST", "Signal report: 5NN is best"],
+    ["TU", "Thanks (also TNX)"],
+    ["ES", "And"],
+    ["OM", "Old man: any operator"],
+    ["HI HI", "Laughter"],
     ["73", "Best regards"],
   ] },
 ];
+/** Each letter's code. A space takes no code: it only separates. */
+export const codes = ([name, , marks], code) => marks ? [marks] : [...name].filter(c => c !== " ").map(code);

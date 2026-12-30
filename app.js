@@ -1,6 +1,6 @@
-import { ORDER, code, letter, timeline, Progress, Fist, Round } from "./logic.js";
+import { ORDER, code, letter, line, Progress, Fist, Round } from "./logic.js";
 import * as Stories from "./stories.js";
-import { pages as HELP } from "./help.js";
+import { pages as HELP, codes } from "./help.js";
 
 const $ = (s, from = document) => from.querySelector(s);
 const now = () => performance.now();
@@ -50,14 +50,15 @@ function fade(v, to) {
 }
 
 /** Plays code. A new one cuts off the last. */
-function play(text, overall, lead = 60, out = set.out) {
+const play = (text, ...how) => playCodes([...text].map(code), ...how);
+function playCodes(all, overall, lead = 60, out = set.out) {
   hush();
-  const line = timeline(text, set.wpm, overall, lead);
-  if (out !== "sound") navigator.vibrate?.([0, ...line]); // vibration starts with a mark, the line with a silence
+  const times = line(all, set.wpm, overall, lead);
+  if (out !== "sound") navigator.vibrate?.([0, ...times]); // vibration starts with a mark, the times with a silence
   if (out === "feel") return;
   const v = playing = voice();
   let t = ctx.currentTime;
-  line.forEach((ms, i) => {
+  times.forEach((ms, i) => {
     const end = t + ms / 1000;
     if (i % 2) {
       v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(LOUD, t + FADE);
@@ -375,23 +376,23 @@ function menu() {
   dialog("Menu", [
     pick("Settings", settings),
     make("div", { className: "group", textContent: "Help" }),
-    ...HELP.map(({ title }, i) => pick(title, () => help(i))),
+    ...HELP.flatMap(({ title }, i) => title.endsWith("1/2") ? [pick(title.slice(0, -4), () => help(i))] : []),
     pick("About", about),
   ], { Close: () => chosen() });
 }
 
-/** One screen of help. Next goes through the rest. */
+/** One screen of help. A tap on an entry plays it, and Next goes through the rest. */
 function help(i) {
+  hush();
   const { title, intro, entries } = HELP[i];
-  dialog(title, [make("div", { className: "entries" }, make("p", { className: "intro", textContent: intro }),
-    ...entries.flatMap(([name, what, marks]) => {
-      const head = make("h3", { textContent: name });
-      if (marks) {
-        const code = make("span", { textContent: drawn(marks) });
-        code.setAttribute("role", "img"); code.setAttribute("aria-label", said(marks)); head.append(" ", code);
-      }
-      return [head, make("p", { textContent: what })];
-    }))], { ...(i + 1 < HELP.length && { Next: () => help(i + 1) }), Done: () => show(page) });
+  dialog(title, [...(intro ? [make("p", { className: "intro", textContent: intro })] : []), ...entries.map(entry => {
+    const [name, what, marks] = entry, head = make("b", { textContent: name });
+    if (marks) {
+      const code = make("span", { textContent: drawn(marks) });
+      code.setAttribute("role", "img"); code.setAttribute("aria-label", said(marks)); head.append(" ", code);
+    }
+    return make("button", { className: "entry", onclick() { playCodes(codes(entry, code), p.overall(set.wpm)); } }, head, what);
+  })], { ...(i + 1 < HELP.length && { Next: () => help(i + 1) }), Done: () => show(page) });
 }
 
 function about() {

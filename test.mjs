@@ -3,6 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import * as M from "./logic.js";
 import * as Stories from "./stories.js";
+import * as Words from "./words.js";
 import { pages, codes } from "./help.js";
 
 const sum = a => a.reduce((x, y) => x + y, 0), times = (n, f) => { for (let i = 0; i < n; i++) f(i); };
@@ -95,4 +96,25 @@ test("bad sending", () => {
   const short = new Fist().judge("N", [260, 120], [120]);
   assert.ok(short.right && short.tip.includes("longer"));
   assert.ok(new Fist().judge("K", [360, 120, 360], [400, 400]).tip.includes("less space"));
+});
+test("words use only the letters in play, and short ones come first", () => {
+  const every = [...Words.basic, ...Words.more];
+  assert.equal(new Set(every).size, every.length);
+  assert.ok(every.every(w => /^[A-Z]{1,8}$/.test(w)));
+  for (const w of "THE BE TO OF AND US I YOU WATER SUN EAT MOUNTAIN NAME LOUSE".split(" ")) assert.ok(Words.basic.includes(w), w);
+  for (let known = Words.FROM; known <= 41; known++) {
+    const p = new Progress({ known }), words = Words.pool(p);
+    assert.ok(words.length >= 15, `${known}`);
+    assert.ok(words.every(w => [...w].every(c => p.letters.includes(c)) && w.length <= 3 + known / 5));
+  }
+  assert.equal(Words.pool(new Progress({ known: 41 })).length, every.length);
+});
+test("words don't return soon, and those with missed letters come up more", () => {
+  const p = new Progress({ known: 6 }), r = seeded(3); let recent = [];
+  times(500, () => { const w = Words.pick(p, recent, r); assert.ok(!recent.includes(w)); recent = [...recent, w].slice(-10); });
+  const q = new Progress({ known: 13 }); let n = 0, before = 0;
+  times(2000, () => { if (Words.pick(q, [], r).includes("W")) before++; });
+  for (const c of q.letters) times(8, () => q.hear(c, c !== "W"));
+  times(2000, () => { if (Words.pick(q, [], r).includes("W")) n++; });
+  assert.ok(n > 1.3 * before, `${n} ${before}`);
 });

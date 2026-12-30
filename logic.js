@@ -34,6 +34,12 @@ export function line(codes, wpm, overall, lead) {
 
 const count = (s, b) => [...s].filter(x => x === b).length;
 const clamp = (n, from, to) => Math.min(to, Math.max(from, n));
+/** One of the pool, each as likely as its weight. */
+export function choose(pool, weights, random) {
+  let at = random() * weights.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < pool.length; i++) if ((at -= weights[i]) < 0) return pool[i];
+  return pool[pool.length - 1];
+}
 const WINDOW = 20, NEEDED = 18;
 
 export class Progress {
@@ -67,13 +73,12 @@ export class Progress {
   /** A letter to practice. New ones, and ones often missed, come up more. */
   pick(from, random = Math.random, not = null) {
     const pool = [...this.letters].filter(c => c !== not || this.known <= 2);
-    const weights = pool.map(c => {
-      const past = from[c] ?? "";
-      return 1 + (past.length < 4 ? 1.5 : 0) + 4 * count(past, "0") / Math.max(past.length, 4);
-    });
-    let at = random() * weights.reduce((a, b) => a + b, 0);
-    for (let i = 0; i < pool.length; i++) if ((at -= weights[i]) < 0) return pool[i];
-    return pool[pool.length - 1];
+    return choose(pool, pool.map(c => this.need(from, c)), random);
+  }
+  /** How much practice a letter needs, going by from. */
+  need(from, c) {
+    const past = from[c] ?? "";
+    return 1 + (past.length < 4 ? 1.5 : 0) + 4 * count(past, "0") / Math.max(past.length, 4);
   }
   /** One letter at first, then groups that grow with the number of letters known. */
   group(random = Math.random) {

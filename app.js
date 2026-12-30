@@ -1,5 +1,6 @@
 import { ORDER, code, letter, line, Progress, Fist, Round } from "./logic.js";
 import * as Stories from "./stories.js";
+import * as Words from "./words.js";
 import { pages as HELP, codes } from "./help.js";
 
 const $ = (s, from = document) => from.querySelector(s);
@@ -143,6 +144,9 @@ function dialog(title, body, ends) {
 const listen = {
   view: $("#listen"), big: $("#listen .big"), pattern: $("#listen .pattern"), note: $("#listen .note"),
   asked: "", typed: "", resting: true, action() {},
+  /** The latest words, so that none returns too soon. */
+  recent: [],
+  get words() { return !!set.words && p.known >= Words.FROM; },
   /** False until the answer counts. The last letter can still be taken back for a moment. */
   graded: false,
   // An open question may still be answered after the flash; then the round ends.
@@ -158,15 +162,22 @@ const listen = {
     if (this.clock.over) {
       const { result } = this.clock.round;
       this.note.textContent = result + "\nStart begins another."; story(result); this.clock.reset();
-    } else this.note.textContent = "Tap a letter to hear it.\nStart begins the quiz.";
+    } else this.note.textContent = "Tap a letter to hear it.\n" + (this.words ? "Start plays words." : "Start begins the quiz.");
     this.buttons(false, "Start", () => this.ask());
     // Only the user brings in new letters.
-    this.resting = true;
+    this.resting = true; $("#kinds").hidden = false;
+    $("#letters").setAttribute("aria-pressed", !this.words); $("#words").setAttribute("aria-pressed", this.words);
     $("#again").textContent = "Add a letter"; $("#again").hidden = p.unmet !== null || p.known >= ORDER.length;
+  },
+  /** Letters or words. A change begins a new round. */
+  kind(words) {
+    if (words && p.known < Words.FROM) { this.note.textContent = `Words start at ${Words.FROM} letters.\nYou have ${p.known} now.`; return; }
+    if (words !== this.words) this.clock.reset();
+    set.words = words; save(); this.stop(); this.start();
   },
   add() { p.grow(); save(); this.ask(); },
   buttons(replay, label, then, quiet = false) {
-    this.action = then; this.resting = false;
+    this.action = then; this.resting = false; $("#kinds").hidden = true;
     $("#again").textContent = "Play again"; $("#again").hidden = !replay;
     $("#next").textContent = label; $("#next").classList.toggle("main", !quiet);
   },
@@ -174,9 +185,10 @@ const listen = {
     if (this.clock.over) { this.stop(); return this.start(); }
     this.clock.run(); this.lay(); this.state();
     if (p.unmet) return this.meet();
-    this.asked = p.group(); this.typed = ""; this.graded = false;
+    this.asked = this.words ? Words.pick(p, this.recent) : p.group(); this.typed = ""; this.graded = false;
+    if (this.words) this.recent = [...this.recent, this.asked].slice(-10);
     this.show(); reveal(this.pattern, "");
-    this.note.textContent = this.asked.length === 1 ? "Which letter?" : `Which ${this.asked.length} letters?`;
+    this.note.textContent = this.words ? "Which word?" : this.asked.length === 1 ? "Which letter?" : `Which ${this.asked.length} letters?`;
     this.buttons(true, "Pause", () => { this.stop(); this.start(); }, true);
     play(this.asked, p.overall(set.wpm), 350);
   },
@@ -189,10 +201,10 @@ const listen = {
     if (this.asked) { if (this.graded) this.answer(); play(this.asked, p.overall(set.wpm)); }
     else if (p.unmet) { this.letter(p.unmet); play(p.unmet.repeat(3), 8, 250); }
   },
-  write(text, color, long = false) { this.big.textContent = text; this.big.className = `big ${color}${long ? " long" : ""}`; },
+  write(text, color, n = 1) { this.big.textContent = text; this.big.className = `big ${color}${n > 6 ? " longest" : n > 5 ? " longer" : n > 3 ? " long" : ""}`; },
   letter(c) { this.write(c, "lamp"); reveal(this.pattern, c); },
   answer() {
-    this.write([...this.asked].join(" "), this.typed === this.asked ? "well" : "poorly", this.asked.length > 3);
+    this.write([...this.asked].join(" "), this.typed === this.asked ? "well" : "poorly", this.asked.length);
     reveal(this.pattern, this.asked);
   },
   tap(c) {
@@ -208,7 +220,9 @@ const listen = {
   },
   grade() {
     this.graded = true;
-    [...this.asked].forEach((c, i) => { const ok = this.typed[i] === c; p.hear(c, ok); this.clock.round.score(ok); });
+    // The end of a word can be guessed, so a word says nothing about its letters. It counts as one answer.
+    if (this.words) this.clock.round.score(this.typed === this.asked);
+    else [...this.asked].forEach((c, i) => { const ok = this.typed[i] === c; p.hear(c, ok); this.clock.round.score(ok); });
     save(); this.state(); this.lay(); this.answer();
     if (this.typed === this.asked) {
       this.note.textContent = "Right"; this.go = setTimeout(() => this.ask(), 1100);
@@ -218,10 +232,10 @@ const listen = {
       play(this.asked, p.overall(set.wpm), 500);
     }
   },
-  show() { this.write([...this.asked].map((_, i) => this.typed[i] ?? "·").join(" "), "", this.asked.length > 3); this.lay(); },
+  show() { this.write([...this.asked].map((_, i) => this.typed[i] ?? "·").join(" "), "", this.asked.length); this.lay(); },
   state() {
     const n = p.recent.length;
-    $("#status").textContent = p.known === ORDER.length ? `All ${p.known} letters in play`
+    $("#status").textContent = this.words ? `Words from ${p.known} letters` : p.known === ORDER.length ? `All ${p.known} letters in play`
       : !n ? `${p.known} letters`
       : p.ready ? `${p.right} of the last 20 right. Ready for another letter? Pause to add one.`
       : n < 20 ? `${p.known} letters. ${p.right} right of ${n}` : `${p.known} letters. ${p.right} of the last 20 right`;
@@ -247,6 +261,8 @@ const listen = {
   },
 };
 $("#next").onclick = () => listen.action();
+$("#letters").onclick = () => listen.kind(false);
+$("#words").onclick = () => listen.kind(true);
 $("#again").onclick = () => listen.resting ? listen.add() : listen.replay();
 
 // ---- Send: shows a letter, to be sent by tapping the key

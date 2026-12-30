@@ -21,7 +21,7 @@ export const pages = [
   ] },
   { title: "Abbreviations", intro: "Shorthand, a bit like texting. Tap any to hear it.", entries: [
     ["CQ", "Calling anyone who gets this. It's usually sent a few times: CQ CQ CQ."],
-    ["DE", "From. It comes before your own name or call sign: CQ DE ANNA."],
+    ["DE", "From. It comes before your own name or call sign: CQ DE SHANNON."],
     ["K", "Go ahead, your turn. Anyone may answer."],
     ["R", "Received, all of it. It doesn't mean yes."],
     ["AGN", "Again: please repeat that. A ? alone means the same."],

@@ -11,5 +11,6 @@ Plain files, with nothing to build:
 - `app.js`: the two pages, the menu, the settings, and the sound
 - `logic.js`: the code, what has been learned, and the judging of sending
 - `stories.js`: the stories, one at the end of each round
+- `words.js`: the words for Listen
 - `help.js`: the help pages in the menu
 - `test.mjs`: tests of the logic. Run them with `node --test`.

@@ -1,4 +1,4 @@
-// The words for Listen. Each comes up once all of its letters are in play.
+// The words and sentences for Listen. Each comes up once all of its letters are known well enough.
 import { choose } from "./logic.js";
 
 /** The 100 most common words of English and the 100 of the Swadesh list: they come up three times as often. */
@@ -85,17 +85,134 @@ WET WHALE WHEAT WHEEL WHERE WHILE WHISKER WHISPER WHISTLE WHOLE WHY WIDE WIDTH W
 WINK WINNER WINTER WIRE WISE WISH WITHOUT WIZARD WOLF WOMEN WONDER WOOD WOOL WORD WORLD WORM WORRY WORTH WRAP WREN
 WRIST WRITE WRITER YARD YARN YELL YES YET YOGA YOLK YOUNG ZEBRA ZERO ZIP ZOO`.trim().split(/\s+/);
 
-/** How many letters it takes before there are enough words. */
-export const FROM = 6;
+export const sentences = `
+MEET ME AT TEN
+MAKE ME TEA
+TAKE A SEAT
+SAM ATE A PEAR
+ANN ATE TEN NUTS
+A RAT RAN PAST
+SET TEN TRAPS
+TAKE TEN STEPS
+PASS ME A PEN
+SEE ME AT TEN
+KATE MET SAM
+TRUST ME
+EAT A PEAR
+SUE SENT TEA
+MEN MAKE MAPS
+WE WILL WAIT
+I WILL WRITE
+WAIT A MINUTE
+LET ME IN
+I WANT TEA
+WE WENT WEST
+IT IS LATE
+LET US EAT
+I LIKE IT
+WE ARE LATE
+WILL IT RAIN
+KEEP IT WARM
+WAIT IN LINE
+WE ALL SLEPT
+I SAW A SNAIL
+IT WAS A TREAT
+I AM WET
+LOOK FOR ME
+NO MORE TEA
+I AM ON MY WAY
+WRITE TO ME SOON
+SEE YOU SOON
+IT IS FOR YOU
+ARE YOU OK
+TELL ME MORE
+A STORM IS NEAR
+TURN LEFT NOW
+FOLLOW ME
+MY FEET ARE WET
+YES OR NO
+I MISS YOU
+GIVE ME FIVE
+GOOD MORNING
+GOOD EVENING
+I AM LEAVING NOW
+QUIET PLEASE
+IT IS RAINING
+SAVE ME A SEAT
+GO TO SLEEP
+KEEP GOING
+THE SUN IS UP
+WHERE ARE YOU
+WHO IS THERE
+HOW ARE YOU
+I AM AT HOME
+HELP IS NEAR
+THE MOON IS FULL
+TURN THE LIGHT ON
+WHAT IS THIS
+THIS IS FUN
+HAPPY NEW YEAR
+MEET ME HERE
+THE BOAT IS HERE
+BRING SOME WATER
+BEST WISHES
+BREAK A LEG
+THE BUS IS LATE
+COME HOME SOON
+CALL ME LATER
+THE CAT IS ASLEEP
+I CAN HEAR YOU
+CAN YOU COME
+CATCH THE TRAIN
+NICE TO MEET YOU
+GOOD NIGHT
+HAVE A GOOD DAY
+WELL DONE
+HELLO MY FRIEND
+DINNER IS READY
+THE DOG IS ASLEEP
+OPEN THE DOOR
+DO NOT WORRY
+SEND HELP
+LAND IN SIGHT
+THE TIDE IS OUT
+SNOW IS COMING
+HOLD THE LINE
+GOOD LUCK
+THE ROAD IS OPEN
+SEE YOU NEXT WEEK
+THE NEXT TRAIN
+FIX THE RADIO
+SIX FOXES RAN BY
+WHAT HATH GOD WROUGHT`.trim().split("\n");
 
-/** The words that p's letters allow, short ones only at first. */
+/** How many there must be to choose from before any come up. */
+const ENOUGH = 12, ENOUGH_SENTENCES = 5;
+const fits = (p, text) => [...text].every(c => c === " " || p.letters.includes(c) && p.able(c));
+
+/** The words that p is ready for, short ones only at first. */
 export function pool(p) {
   const most = Math.min(8, 3 + Math.floor(p.known / 5));
-  return [...basic, ...more].filter(w => w.length <= most && [...w].every(c => p.letters.includes(c)));
+  return [...basic, ...more].filter(w => w.length <= most && fits(p, w));
 }
-/** A word to practice, but none of the recent ones. Those with letters often missed come up more. */
-export function pick(p, recent = [], random = Math.random) {
-  const from = pool(p).filter(w => !recent.includes(w)), common = new Set(basic);
-  const weights = from.map(w => (common.has(w) ? 3 : 1) * [...w].reduce((n, c) => n + p.need(p.heard, c), 0) / w.length);
-  return choose(from, weights, random);
+/** One of from, but none of the recent ones. Those with letters often missed come up more. */
+export function pick(p, from, recent = [], random = Math.random) {
+  const left = from.filter(w => !recent.includes(w)), common = new Set(basic);
+  const weights = left.map(w => {
+    const letters = [...w].filter(c => c !== " ");
+    return (common.has(w) ? 3 : 1) * letters.reduce((n, c) => n + p.need(p.heard, c), 0) / letters.length;
+  });
+  return choose(left, weights, random);
+}
+/** A word one time in three, or sometimes a sentence, once p is ready for them; otherwise null, for letters. */
+export function next(p, recent = [], random = Math.random) {
+  const words = pool(p);
+  if (words.length < ENOUGH || random() >= 1 / 3) return null;
+  const all = sentences.filter(s => fits(p, s)), now = recent.slice(-4);
+  return pick(p, all.length >= ENOUGH_SENTENCES && random() < 1 / 3 ? all : words, all.length > 14 ? recent : now, random);
+}
+/** The letters put in the places of asked, word by word, with a dot for each still missing. */
+export function shape(asked, letters) {
+  let i = 0;
+  return asked.split(" ").map(w => [...w].map(() => letters[i++] ?? "·").join(""));
 }

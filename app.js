@@ -144,9 +144,12 @@ function dialog(title, body, ends) {
 const listen = {
   view: $("#listen"), big: $("#listen .big"), pattern: $("#listen .pattern"), note: $("#listen .note"),
   asked: "", typed: "", resting: true, action() {},
-  /** The latest words, so that none returns too soon. */
+  /** The latest words and sentences, so that none returns too soon. */
   recent: [],
-  get words() { return !!set.words && p.known >= Words.FROM; },
+  /** Whether the question is a word or a sentence, not just letters. */
+  prose: false,
+  /** What is to be tapped: a sentence without its spaces. */
+  get goal() { return this.asked.replaceAll(" ", ""); },
   /** False until the answer counts. The last letter can still be taken back for a moment. */
   graded: false,
   // An open question may still be answered after the flash; then the round ends.
@@ -162,22 +165,15 @@ const listen = {
     if (this.clock.over) {
       const { result } = this.clock.round;
       this.note.textContent = result + "\nStart begins another."; story(result); this.clock.reset();
-    } else this.note.textContent = "Tap a letter to hear it.\n" + (this.words ? "Start plays words." : "Start begins the quiz.");
+    } else this.note.textContent = "Tap a letter to hear it.\nStart begins the quiz.";
     this.buttons(false, "Start", () => this.ask());
     // Only the user brings in new letters.
-    this.resting = true; $("#kinds").hidden = false;
-    $("#letters").setAttribute("aria-pressed", !this.words); $("#words").setAttribute("aria-pressed", this.words);
+    this.resting = true;
     $("#again").textContent = "Add a letter"; $("#again").hidden = p.unmet !== null || p.known >= ORDER.length;
-  },
-  /** Letters or words. A change begins a new round. */
-  kind(words) {
-    if (words && p.known < Words.FROM) { this.note.textContent = `Words start at ${Words.FROM} letters.\nYou have ${p.known} now.`; return; }
-    if (words !== this.words) this.clock.reset();
-    set.words = words; save(); this.stop(); this.start();
   },
   add() { p.grow(); save(); this.ask(); },
   buttons(replay, label, then, quiet = false) {
-    this.action = then; this.resting = false; $("#kinds").hidden = true;
+    this.action = then; this.resting = false;
     $("#again").textContent = "Play again"; $("#again").hidden = !replay;
     $("#next").textContent = label; $("#next").classList.toggle("main", !quiet);
   },
@@ -185,10 +181,11 @@ const listen = {
     if (this.clock.over) { this.stop(); return this.start(); }
     this.clock.run(); this.lay(); this.state();
     if (p.unmet) return this.meet();
-    this.asked = this.words ? Words.pick(p, this.recent) : p.group(); this.typed = ""; this.graded = false;
-    if (this.words) this.recent = [...this.recent, this.asked].slice(-10);
+    const words = Words.next(p, this.recent);
+    this.prose = words !== null; this.asked = words ?? p.group(); this.typed = ""; this.graded = false;
+    if (this.prose) this.recent = [...this.recent, this.asked].slice(-10);
     this.show(); reveal(this.pattern, "");
-    this.note.textContent = this.words ? "Which word?" : this.asked.length === 1 ? "Which letter?" : `Which ${this.asked.length} letters?`;
+    this.note.textContent = this.asked.includes(" ") ? "What does it say?" : this.prose ? "Which word?" : this.asked.length === 1 ? "Which letter?" : `Which ${this.asked.length} letters?`;
     this.buttons(true, "Pause", () => { this.stop(); this.start(); }, true);
     play(this.asked, p.overall(set.wpm), 350);
   },
@@ -203,16 +200,21 @@ const listen = {
   },
   write(text, color, n = 1) { this.big.textContent = text; this.big.className = `big ${color}${n > 6 ? " longest" : n > 5 ? " longer" : n > 3 ? " long" : ""}`; },
   letter(c) { this.write(c, "lamp"); reveal(this.pattern, c); },
+  /** Letters set apart. A sentence wraps only between its words. */
+  spell(letters) {
+    const words = Words.shape(this.asked, letters);
+    return words.length > 1 ? words.map(w => [...w].join("\u00A0")).join("\u00A0 \u00A0") : [...words[0]].join(" ");
+  },
   answer() {
-    this.write([...this.asked].join(" "), this.typed === this.asked ? "well" : "poorly", this.asked.length);
-    reveal(this.pattern, this.asked);
+    this.write(this.spell(this.goal), this.typed === this.goal ? "well" : "poorly", this.asked.length);
+    reveal(this.pattern, this.asked.includes(" ") ? "" : this.asked); // too much to take in for a sentence
   },
   tap(c) {
-    if (this.graded && this.typed === this.asked) return; // the next question is about to come
+    if (this.graded && this.typed === this.goal) return; // the next question is about to come
     if (!this.asked || this.graded) { this.letter(c); return play(c, set.wpm); }
-    if (this.typed.length === this.asked.length) return;
+    if (this.typed.length === this.goal.length) return;
     this.typed += c; this.show();
-    if (this.typed.length === this.asked.length) this.grading = setTimeout(() => this.grade(), 700);
+    if (this.typed.length === this.goal.length) this.grading = setTimeout(() => this.grade(), 700);
   },
   back() {
     if (this.graded || !this.typed) return;
@@ -221,21 +223,21 @@ const listen = {
   grade() {
     this.graded = true;
     // The end of a word can be guessed, so a word says nothing about its letters. It counts as one answer.
-    if (this.words) this.clock.round.score(this.typed === this.asked);
+    if (this.prose) this.clock.round.score(this.typed === this.goal);
     else [...this.asked].forEach((c, i) => { const ok = this.typed[i] === c; p.hear(c, ok); this.clock.round.score(ok); });
     save(); this.state(); this.lay(); this.answer();
-    if (this.typed === this.asked) {
-      this.note.textContent = "Right"; this.go = setTimeout(() => this.ask(), 1100);
+    if (this.typed === this.goal) {
+      this.note.textContent = "Right"; this.go = setTimeout(() => this.ask(), this.asked.includes(" ") ? 2200 : 1100);
     } else {
-      this.note.textContent = `You tapped ${[...this.typed].join(" ")}. Listen once more.`;
+      this.note.textContent = `You tapped ${this.prose ? Words.shape(this.asked, this.typed).join(" ") : [...this.typed].join(" ")}. Listen once more.`;
       this.buttons(true, "Next", () => this.ask());
       play(this.asked, p.overall(set.wpm), 500);
     }
   },
-  show() { this.write([...this.asked].map((_, i) => this.typed[i] ?? "·").join(" "), "", this.asked.length); this.lay(); },
+  show() { this.write(this.spell(this.typed), "", this.asked.length); this.lay(); },
   state() {
     const n = p.recent.length;
-    $("#status").textContent = this.words ? `Words from ${p.known} letters` : p.known === ORDER.length ? `All ${p.known} letters in play`
+    $("#status").textContent = p.known === ORDER.length ? `All ${p.known} letters in play`
       : !n ? `${p.known} letters`
       : p.ready ? `${p.right} of the last 20 right. Ready for another letter? Pause to add one.`
       : n < 20 ? `${p.known} letters. ${p.right} right of ${n}` : `${p.known} letters. ${p.right} of the last 20 right`;
@@ -261,8 +263,6 @@ const listen = {
   },
 };
 $("#next").onclick = () => listen.action();
-$("#letters").onclick = () => listen.kind(false);
-$("#words").onclick = () => listen.kind(true);
 $("#again").onclick = () => listen.resting ? listen.add() : listen.replay();
 
 // ---- Send: shows a letter, to be sent by tapping the key

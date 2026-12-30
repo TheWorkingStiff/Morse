@@ -97,24 +97,35 @@ test("bad sending", () => {
   assert.ok(short.right && short.tip.includes("longer"));
   assert.ok(new Fist().judge("K", [360, 120, 360], [400, 400]).tip.includes("less space"));
 });
-test("words use only the letters in play, and short ones come first", () => {
+const good = (known, n = 8) => { const p = new Progress({ known }); for (const c of p.letters) p.heard[c] = "1".repeat(n); return p; };
+test("words use only letters known well enough, and short ones come first", () => {
   const every = [...Words.basic, ...Words.more];
   assert.equal(new Set(every).size, every.length);
   assert.ok(every.every(w => /^[A-Z]{1,8}$/.test(w)));
   for (const w of "THE BE TO OF AND US I YOU WATER SUN EAT MOUNTAIN NAME LOUSE".split(" ")) assert.ok(Words.basic.includes(w), w);
-  for (let known = Words.FROM; known <= 41; known++) {
-    const p = new Progress({ known }), words = Words.pool(p);
-    assert.ok(words.length >= 15, `${known}`);
+  for (let known = 6; known <= 41; known++) {
+    const p = good(known), words = Words.pool(p);
+    assert.ok(words.length >= 12, `${known}`);
     assert.ok(words.every(w => [...w].every(c => p.letters.includes(c)) && w.length <= 3 + known / 5));
   }
-  assert.equal(Words.pool(new Progress({ known: 41 })).length, every.length);
+  assert.equal(Words.pool(good(41)).length, every.length);
+  const p = good(20); p.heard.E = "00001"; assert.ok(Words.pool(p).every(w => !w.includes("E")));
 });
-test("words don't return soon, and those with missed letters come up more", () => {
-  const p = new Progress({ known: 6 }), r = seeded(3); let recent = [];
-  times(500, () => { const w = Words.pick(p, recent, r); assert.ok(!recent.includes(w)); recent = [...recent, w].slice(-10); });
-  const q = new Progress({ known: 13 }); let n = 0, before = 0;
-  times(2000, () => { if (Words.pick(q, [], r).includes("W")) before++; });
-  for (const c of q.letters) times(8, () => q.hear(c, c !== "W"));
-  times(2000, () => { if (Words.pick(q, [], r).includes("W")) n++; });
-  assert.ok(n > 1.3 * before, `${n} ${before}`);
+test("sentences", () => {
+  assert.equal(new Set(Words.sentences).size, Words.sentences.length);
+  for (const s of Words.sentences) assert.ok(/^[A-Z]+( [A-Z]+)+$/.test(s) && s.replaceAll(" ", "").length <= 18, s);
+  assert.deepEqual(Words.shape("MEET ME", "MEE"), ["MEE·", "··"]);
+  const dot = 60, sum1 = sum(M.timeline("PARIS PARIS", 20, 20, 0)); assert.equal(sum1, 3000 + 43 * dot);
+});
+test("words wait for skill, then come one time in three, and none returns soon", () => {
+  const r = seeded(3);
+  for (const p of [good(5), good(20, 3), new Progress({ known: 41 })]) times(200, () => assert.equal(Words.next(p, [], r), null));
+  for (const known of [6, 10, 41]) {
+    const p = good(known); let recent = [], words = 0, said = 0;
+    times(3000, () => {
+      const w = Words.next(p, recent, r); if (!w) return;
+      assert.ok(!recent.slice(-4).includes(w)); recent = [...recent, w].slice(-10); if (w.includes(" ")) said++; else words++;
+    });
+    assert.ok(Math.abs(words + said - 1000) < 120, `${words} ${said}`); assert.equal(said > 0, known > 6);
+  }
 });

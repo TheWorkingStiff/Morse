@@ -18,12 +18,13 @@ export const gap = (wpm, overall) =>
   overall >= wpm ? 3 * dot(wpm) : 3 * (60000 / overall - 37200 / wpm) / 19;
 
 /** Text as milliseconds, by turns silent and sounding, starting with silence. */
-export const timeline = (text, ...how) => line([...text].map(code), ...how);
-/** The same for codes, each a run of dots and dashes with no letter gap in it. */
+export const timeline = (text, ...how) => line([...text].map(c => c === " " ? "" : code(c)), ...how);
+/** The same for codes, each a run of dots and dashes with no letter gap in it. An empty one is the space between words. */
 export function line(codes, wpm, overall, lead) {
   const unit = dot(wpm), out = [lead];
   codes.forEach((marks, i) => {
-    if (i > 0) out.push(Math.floor(gap(wpm, overall)));
+    if (!marks) return;
+    if (i > 0) out.push(Math.floor(gap(wpm, overall) * (codes[i - 1] ? 1 : 7 / 3)));
     [...marks].forEach((mark, j) => {
       if (j > 0) out.push(Math.floor(unit));
       out.push(Math.floor(mark === "-" ? 3 * unit : unit));
@@ -70,6 +71,8 @@ export class Progress {
     const past = this.heard[c] ?? "", share = count(past, "1") / Math.max(past.length, 1);
     return past.length >= 6 && share >= 0.85 ? "well" : past.length >= 3 && share < 0.6 ? "poorly" : "learning";
   }
+  /** Whether a letter is known well enough to be read in words. */
+  able(c) { return (this.heard[c] ?? "").length >= 4 && this.level(c) !== "poorly"; }
   /** A letter to practice. New ones, and ones often missed, come up more. */
   pick(from, random = Math.random, not = null) {
     const pool = [...this.letters].filter(c => c !== not || this.known <= 2);

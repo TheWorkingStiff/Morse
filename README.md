@@ -1,6 +1,6 @@
 # Morse trainer
 
-Learn Morse code by ear, and send it by hand: https://theworkingstiff.github.io/morse/
+Learn Morse code by ear, and send it by hand: https://theworkingstiff.github.io/Morse/
 
 Letters come one at a time in Koch's order, at full speed, with the pauses between them shrinking as you add more.
 Your progress stays in your own browser. Nothing is sent anywhere.

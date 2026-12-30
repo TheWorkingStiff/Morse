@@ -1,5 +1,5 @@
 // The language around the messages, a page for each kind. An entry is a name, what it means, and the dots and dashes
-// if it is one sound of its own. shown pages write out every code.
+// if it is one sound of its own.
 export const pages = [
   { title: "Q codes", intro: "Three letters for a phrase. QRS? asks: should I slow down? Tap any to hear it.", entries: [
     ["QRS", "Slow down"],
@@ -14,7 +14,7 @@ export const pages = [
     ["QSY", "Change frequency"],
     ["QRT", "I'm shutting down"],
   ] },
-  { title: "Procedure signals", shown: true, intro: "Letters run together with no gap, so they sound like one. Tap any to hear it.", entries: [
+  { title: "Procedure signals", intro: "Letters run together with no gap, so they sound like one. Tap any to hear it.", entries: [
     ["AS", "Wait", ".-..."],
     ["BT", "Pause, or new thought", "-...-"],
     ["AR", "End of message", ".-.-."],
@@ -24,7 +24,7 @@ export const pages = [
     ["SOS", "Distress", "...---..."],
     ["8 dots", "Mistake: ignore that", "........"],
   ] },
-  { title: "Abbreviations", shown: true, intro: "Shorthand, a bit like texting. Tap any to hear it.", entries: [
+  { title: "Abbreviations", intro: "Shorthand, a bit like texting. Tap any to hear it.", entries: [
     ["CQ", "Calling anyone"],
     ["DE", "From, as in CQ DE W1AW"],
     ["K", "Go ahead, your turn"],

@@ -381,19 +381,20 @@ function menu() {
   ], { Close: () => chosen() });
 }
 
-/** One page of help. A tap on an entry plays it. */
+/** One page of help. A tap on an entry plays it. Done goes back to the menu, as in About. */
 function help({ title, intro, entries }) {
   dialog(title, [make("p", { className: "intro", textContent: intro }), ...entries.map(entry => {
     const [name, what] = entry, all = codes(entry, code), head = make("b", { textContent: name });
     const view = make("span", { className: all.length > 2 ? "below" : "", textContent: all.map(drawn).join(APART) });
     view.setAttribute("role", "img"); view.setAttribute("aria-label", all.map(said).join(", ")); head.append(" ", view);
     return make("button", { className: "entry", onclick() { playCodes(all, p.overall(set.wpm)); } }, head, what);
-  })], { Done: () => show(page) });
+  })], { Done: menu });
 }
 
 function about() {
-  dialog("About", Stories.people.flatMap(([name, what]) => [make("h3", { textContent: name }), make("p", { textContent: what })]),
-    { Done: () => show(page) });
+  const entry = ([name, what]) => [make("h3", { textContent: name }), make("p", { textContent: what })];
+  dialog("About", [...entry(["Morse trainer", Stories.app]), make("p", { className: "fine", textContent: `Version ${Stories.version}` }),
+    make("h2", { textContent: "About Morse code" }), ...Stories.people.flatMap(entry)], { Done: menu });
 }
 
 function settings() {

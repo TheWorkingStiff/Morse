@@ -385,7 +385,7 @@ function menu() {
 function help({ title, intro, entries }) {
   dialog(title, [make("p", { className: "intro", textContent: intro }), ...entries.map(entry => {
     const [name, what] = entry, all = codes(entry, code), head = make("b", { textContent: name });
-    const view = make("span", { textContent: all.map(drawn).join(APART) });
+    const view = make("span", { className: all.length > 2 ? "below" : "", textContent: all.map(drawn).join(APART) });
     view.setAttribute("role", "img"); view.setAttribute("aria-label", all.map(said).join(", ")); head.append(" ", view);
     return make("button", { className: "entry", onclick() { playCodes(all, p.overall(set.wpm)); } }, head, what);
   })], { Done: () => show(page) });

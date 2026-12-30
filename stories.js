@@ -1,5 +1,5 @@
 // The number of the Android release with the same contents.
-export const version = "0.1.26";
+export const version = "0.1.27";
 export const app = "Teaches you Morse code by ear, and how to send it by hand. On Listen, you hear letters at full speed and tap what they were. On Send, you tap out each letter on a key and see how your timing compares. You start with two letters and decide when to add more. Your progress is kept in this browser only.";
 
 // Whose ideas the trainer rests on: a name and what they did.
